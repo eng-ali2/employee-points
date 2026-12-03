@@ -36,7 +36,7 @@ h1{font-size:clamp(26px,4vw,38px)}
 .month button{background:none;color:inherit;border:0;width:44px;height:44px;border-radius:9px;font-size:20px;cursor:pointer}
 .month button:hover{background:rgba(255,255,255,.12)}
 .month strong{min-width:9em;text-align:center;font-size:17px}
-nav{display:flex;gap:4px;max-width:1240px;margin:18px auto 0;overflow-x:auto}
+nav{display:flex;gap:4px;max-width:1240px;margin:18px auto 0;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 nav button{flex:none;background:none;border:0;color:var(--steel-ink);opacity:.75;font:inherit;font-weight:500;padding:12px 18px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
 main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 60px}
@@ -89,6 +89,9 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .inline input{flex:1}
 .inline input.num{flex:none;width:90px;text-align:center}
 .empty{color:var(--mute);text-align:center;padding:24px 8px}
+.authwrap{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:8;padding:16px;overflow:auto}.authwrap[hidden]{display:none}.authcard{width:min(420px,100%)}.authcard [hidden]{display:none}
+.hbtn{background:rgba(255,255,255,.12);color:var(--steel-ink);border:0;border-radius:10px;min-height:44px;padding:0 14px;font:inherit;cursor:pointer}.hbtn[hidden],.who[hidden],nav button[hidden],form[hidden],.card[hidden]{display:none}
+.who{font-size:14px;opacity:.85}
 .toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -111,15 +114,29 @@ section[hidden]{display:none}
       <strong id="mLabel">—</strong>
       <button id="mPrev" aria-label="الشهر السابق">‹</button>
     </div>
+    <div style="display:flex;gap:10px;align-items:center"><span class="who" id="who" hidden></span><button class="hbtn" id="bOut" hidden>تسجيل خروج</button></div>
   </div>
   <nav role="tablist">
     <button role="tab" data-tab="log" aria-selected="true">تسجيل عمل</button>
     <button role="tab" data-tab="report" aria-selected="false">التقرير الشهري</button>
     <button role="tab" data-tab="div" aria-selected="false">تقرير الشعبة</button>
-    <button role="tab" data-tab="emps" aria-selected="false">الموظفين</button>
-    <button role="tab" data-tab="tasks" aria-selected="false">الأعمال</button>
+    <button role="tab" data-tab="emps" data-admin aria-selected="false">الموظفين</button>
+    <button role="tab" data-tab="tasks" data-admin aria-selected="false">الأعمال</button>
+    <button role="tab" data-tab="users" data-admin hidden aria-selected="false">المستخدمين</button>
   </nav>
 </header>
+<div class="authwrap" id="auth" hidden>
+  <form class="card authcard" id="authForm">
+    <h2 id="aTitle">تسجيل الدخول</h2>
+    <p class="hint" id="aIntro" style="margin:0 0 4px"></p>
+    <label>اسم المستخدم<input id="aEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required dir="ltr"></label>
+    <label>الرمز<input type="password" id="aPass" autocomplete="current-password" required minlength="6" dir="ltr"></label>
+    <button class="btn wide" id="aBtn" type="submit">دخول</button>
+    <button class="btn ghost wide" id="aForgot" type="button">نسيت الرمز</button>
+    <button class="btn ghost wide" id="aOut" type="button" hidden>تسجيل خروج</button>
+    <p class="hint" id="aMsg" role="status"></p>
+  </form>
+</div>
 <main>
   <div class="banner" id="banner" hidden></div>
 
@@ -197,6 +214,23 @@ section[hidden]{display:none}
     </div>
   </section>
 
+  <section id="tab-users" hidden>
+    <div class="grid">
+      <form class="card" id="userForm">
+        <h2>إضافة مستخدم</h2>
+        <label for="uName">الاسم</label><input id="uName" required placeholder="الاسم الكامل">
+        <label for="uUser">اسم المستخدم (للدخول)</label><input id="uUser" required dir="ltr" autocapitalize="none" spellcheck="false" placeholder="ali.k" autocomplete="off">
+        <label for="uPass">الرمز</label><input id="uPass" required dir="ltr" minlength="6" autocomplete="new-password" placeholder="6 أحرف أو أكثر">
+        <label for="uRole">الصلاحية</label>
+        <select id="uRole"><option value="entry">تسجيل أعمال</option><option value="viewer">مشاهدة فقط</option><option value="admin">مدير</option></select>
+        <button class="btn wide" id="uBtn" type="submit">أضف المستخدم</button>
+        <p class="hint"><b>مدير:</b> كل شي، ويضيف المستخدمين.<br><b>تسجيل أعمال:</b> يسجل أعمال ويشوف التقارير، وما يگدر يحذف أو يعدل الموظفين والأعمال والتقييم.<br><b>مشاهدة فقط:</b> يشوف التقارير بس.</p>
+      </form>
+      <div class="card"><h2>المستخدمين</h2><div id="userList"></div>
+        <p class="hint">المستخدم المعطّل ما يگدر يدخل. إذا واحد نسى رمزه، عطّل حسابه وسوّيله حساب جديد.</p></div>
+    </div>
+  </section>
+
   <section id="tab-emps" hidden>
     <div class="grid">
       <form class="card" id="empForm">
@@ -236,6 +270,7 @@ section[hidden]{display:none}
 </main>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -251,6 +286,7 @@ const num=n=>{const v=Math.round(n*100)/100;return v.toLocaleString('en-US')};
 
 const S={emps:[],tasks:[],entries:[],config:[],grades:[]};
 let db=null,dl=null,readOnly=false;
+const CUR={uid:'',name:'',role:'admin'};
 let openEmp=null;
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -367,9 +403,9 @@ $('mNext').onclick=()=>{cur.m++;if(cur.m>12){cur.m=1;cur.y++}openEmp=null;render
 $('fTask').oninput=calc;$('fPts').oninput=calc;
 $('fDate').value=todayStr;
 
-async function safe(fn,ok){
+async function safe(fn,ok,entry){
   if(!db){toast('الحفظ غير متاح حالياً');return false}
-  if(readOnly){toast('ما عندك صلاحية تعديل');return false}
+  if(readOnly&&!(entry&&CUR.role==='entry')){toast('ما عندك صلاحية تعديل');return false}
   try{await fn();if(ok)toast(ok);return true}
   catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;render();toast('ما عندك صلاحية تعديل')}else if(e&&e.code==='quota_exceeded'){toast('امتلأت مساحة الحفظ')}else toast('صار خطأ بالحفظ، حاول مرة ثانية');return false}
 }
@@ -385,8 +421,8 @@ $('logForm').addEventListener('submit',async ev=>{
   const q=Math.max(1,Math.round(Number($('fQty').value)||1));
   const d=$('fDate').value||todayStr;
   const pts=Number($('fPts').value);if($('fPts').value===''||!(pts>=0)){toast('اكتب النقاط');return}
-  const rec={emp,task:t.id,taskName:t.name,points:pts,qty:q,date:d,note:$('fNote').value.trim(),created:Date.now()};
-  if(await safe(()=>db.collection('entries').doc(rid()).set(rec),`انسجل: ${t.name} لـ ${empName(emp)}`)){
+  const rec={emp,task:t.id,taskName:t.name,points:pts,qty:q,date:d,note:$('fNote').value.trim(),created:Date.now(),by:CUR.uid,byName:CUR.name};
+  if(await safe(()=>db.collection('entries').doc(rid()).set(rec),`انسجل: ${t.name} لـ ${empName(emp)}`,true)){
     $('fQty').value=1;$('fNote').value='';$('fPts').value='';calc();
     const [y,m]=d.split('-').map(Number);if(y!==cur.y||m!==cur.m){cur={y,m};render()}
   }
@@ -470,39 +506,185 @@ $('bCopy').onclick=async()=>{
 $('bCsv').onclick=()=>save(`نقاط-${mKey()}.csv`,csv(),'text/csv;charset=utf-8');
 $('bHtml').onclick=()=>printDoc(printable(),`تقرير-${mKey()}.html`);
 
-// local storage layer
+// storage: Firebase when configured, otherwise this device only
 function save(filename,data,type){try{const b=new Blob([data],{type:type||'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch{toast('ما تم التنزيل')}}
 function printDoc(html,filename){const w=window.open('','_blank');if(w){w.document.open();w.document.write(html);w.document.close()}else save(filename,html,'text/html;charset=utf-8')}
-const KEY='pump-points-v1';
-const DEFAULT_TASKS=['فتح مضخة','شدة مضخة','موازنة مضخة','عمل على fan','فتح محرك','شد محرك','فحص مضخة','ربط قوايش','تجفيت مضخة','تجفيت محرك'];
-const COL={employees:'emps',tasks:'tasks',entries:'entries',config:'config',grades:'grades'};
-const A=v=>Array.isArray(v)?v:[];
-function clean(d){return{emps:A(d.emps),tasks:A(d.tasks),entries:A(d.entries),config:A(d.config),grades:A(d.grades)}}
+const CFG=window.FIREBASE_CONFIG;
+const BACKUP_COLS={employees:'emps',tasks:'tasks',entries:'entries',config:'config',grades:'grades'};
+const A_=v=>Array.isArray(v)?v:[];
 const pack=()=>({emps:S.emps,tasks:S.tasks,entries:S.entries,config:S.config,grades:S.grades});
-function load(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
-  if(d){Object.assign(S,clean(d))}
-  else{S.tasks=DEFAULT_TASKS.map((n,i)=>({id:'t'+pad(i+1),name:n,order:i+1}));try{persist()}catch{banner('المتصفح مانع الحفظ. افتح البرنامج بمتصفح عادي (مو وضع التصفح الخفي).')}}
-}
-function persist(){localStorage.setItem(KEY,JSON.stringify({v:2,...pack()}))}
-function commit(){persist();render();info()}
-db={collection:c=>{const k=COL[c];return{doc:id=>({
-  set:async o=>{const a=S[k];const r={...JSON.parse(JSON.stringify(o)),id};const n=a.findIndex(x=>x.id===id);if(n<0)a.push(r);else a[n]=r;commit()},
-  update:async o=>{const r=S[k].find(x=>x.id===id);if(!r)throw new Error('missing');Object.assign(r,o);commit()},
-  delete:async()=>{S[k]=S[k].filter(x=>x.id!==id);commit()}
-})}}};
-function info(){$('storeInfo').textContent=`محفوظ حالياً: ${activeEmps().length} موظف، ${S.entries.length} عمل مسجل.`}
+const cleanPack=d=>({emps:A_(d.emps),tasks:A_(d.tasks),entries:A_(d.entries),config:A_(d.config),grades:A_(d.grades)});
+const DEFAULT_TASKS=['فتح مضخة','شدة مضخة','موازنة مضخة','عمل على fan','فتح محرك','شد محرك','فحص مضخة','ربط قوايش','تجفيت مضخة','تجفيت محرك'];
+let restoreData=null;
 $('bBackup').onclick=()=>save(`نسخة-احتياطية-نقاط-${todayStr}.json`,JSON.stringify({v:2,app:'pump-points',saved:new Date().toISOString(),...pack()},null,1),'application/json');
 $('bRestore').onclick=ev=>{if(armed(ev.currentTarget))$('fRestore').click()};
 $('fRestore').onchange=async ev=>{
   const f=ev.target.files[0];ev.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!d||d.app!=='pump-points')throw 0;Object.assign(S,clean(d));commit();toast('انرجعت النسخة الاحتياطية')}
-  catch{toast('الملف مو نسخة احتياطية صحيحة')}
+  let d;try{d=JSON.parse(await f.text());if(!d||d.app!=='pump-points')throw 0}catch{toast('الملف مو نسخة احتياطية صحيحة');return}
+  try{await restoreData(cleanPack(d));toast('انرجعت النسخة الاحتياطية')}catch{toast('ما گدرت أرجع النسخة، حاول مرة ثانية')}
 };
-window.addEventListener('storage',e=>{if(e.key===KEY){load();render();info()}});
-load();render();info();
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+
+if(!CFG){
+  // ---- this device only (no Firebase settings in config.js)
+  const KEY='pump-points-v1';
+  const COL=BACKUP_COLS;
+  const persist=()=>localStorage.setItem(KEY,JSON.stringify({v:2,...pack()}));
+  const load=()=>{
+    let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+    if(d)Object.assign(S,cleanPack(d));
+    else{S.tasks=DEFAULT_TASKS.map((n,i)=>({id:'t'+pad(i+1),name:n,order:i+1}));try{persist()}catch{banner('المتصفح مانع الحفظ. افتح البرنامج بمتصفح عادي (مو وضع التصفح الخفي).')}}
+  };
+  const info=()=>{$('storeInfo').textContent=`محفوظ على هذا الجهاز: ${activeEmps().length} موظف، ${S.entries.length} عمل مسجل.`};
+  const commit=()=>{persist();render();info()};
+  db={collection:c=>{const k=COL[c];return{doc:id=>({
+    set:async o=>{const a=S[k];const r={...JSON.parse(JSON.stringify(o)),id};const n=a.findIndex(x=>x.id===id);if(n<0)a.push(r);else a[n]=r;commit()},
+    update:async o=>{const r=S[k].find(x=>x.id===id);if(!r)throw new Error('missing');Object.assign(r,o);commit()},
+    delete:async()=>{S[k]=S[k].filter(x=>x.id!==id);commit()}
+  })}}};
+  restoreData=async d=>{Object.assign(S,d);commit()};
+  window.addEventListener('storage',e=>{if(e.key===KEY){load();render();info()}});
+  load();render();info();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+}else{
+  // ---- Firebase: data online, sign in, users with roles
+  const SDK=window.FIREBASE_SDK||'https://www.gstatic.com/firebasejs/10.12.2/';
+  const DOMAIN='employee-points.app';
+  const ROLES={admin:'مدير',entry:'تسجيل أعمال',viewer:'مشاهدة فقط'};
+  let mode='login',Ap,Au,F,app,auth,fs,secAuth=null,subs=[],settingUp=false;
+  S.users=[];
+  const toEmail=x=>{x=x.trim();return x.includes('@')?x:`${x.toLowerCase()}@${DOMAIN}`};
+  const shortUser=e=>String(e||'').endsWith('@'+DOMAIN)?String(e).slice(0,-DOMAIN.length-1):String(e||'');
+  const showAuth=(m,msg)=>{mode=m;$('auth').hidden=false;$('bOut').hidden=true;$('who').hidden=true;
+    $('aTitle').textContent=m==='setup'?'إعداد أول مرة':'تسجيل الدخول';
+    $('aBtn').textContent=m==='setup'?'سوّي حساب المدير':'دخول';
+    $('aIntro').textContent=m==='setup'?'سوّي حساب المدير. المدير يضيف باقي المستخدمين ويحدد صلاحياتهم.':m==='login'?'اكتب اسم المستخدم والرمز.':'';
+    const form=m==='login'||m==='setup';
+    $('authForm').querySelectorAll('label,#aBtn').forEach(x=>x.hidden=!form);
+    $('aForgot').hidden=m!=='login';$('aOut').hidden=m!=='denied';
+    $('aMsg').textContent=msg||''};
+  const hideAuth=()=>{$('auth').hidden=true;$('bOut').hidden=false};
+  const authErr=e=>{const c=(e&&e.code)||'';
+    if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return 'اسم المستخدم أو الرمز غلط';
+    if(/invalid-email/.test(c))return 'اسم المستخدم لازم يكون أحرف إنكليزية وأرقام';
+    if(/email-already-in-use/.test(c))return 'اسم المستخدم هذا مستخدم من قبل';
+    if(/weak-password/.test(c))return 'الرمز لازم يكون 6 أحرف أو أكثر';
+    if(/network/.test(c))return 'ماكو إنترنت، حاول مرة ثانية';
+    if(/operation-not-allowed|configuration-not-found/.test(c))return 'لازم تفعّل Email/Password من Firebase Authentication';
+    if(/too-many-requests/.test(c))return 'محاولات كثيرة، انتظر شوية وحاول';
+    if(/permission-denied/.test(c))return 'ما عندك صلاحية لهذا الشي';
+    return 'صار خطأ: '+c};
+  const info=()=>{$('storeInfo').textContent=`محفوظ على الإنترنت: ${activeEmps().length} موظف، ${S.entries.length} عمل مسجل.`};
+  const ownerRef=()=>F.doc(fs,'meta','owner');
+  const fire=p=>{p.catch(e=>toast(authErr(e)))};
+  $('bBackup').closest('.card').querySelector('.hint').textContent='البيانات محفوظة على الإنترنت وتشوفها من أي جهاز. تگدر تنزّل نسخة احتياطية، أو ترفع نسخة من البرنامج القديم حتى تنتقل بياناتك هنا.';
+
+  function applyRole(){
+    const admin=CUR.role==='admin';readOnly=!admin;
+    document.querySelectorAll('[data-admin]').forEach(x=>x.hidden=!admin);
+    $('cfgForm').hidden=!admin;$('backupCard').hidden=!admin;$('logForm').hidden=CUR.role==='viewer';
+    $('who').textContent=`${CUR.name}، ${ROLES[CUR.role]}`;$('who').hidden=false;
+    const sel=document.querySelector('nav button[aria-selected=true]');
+    if(!sel||sel.hidden)document.querySelector('nav button[data-tab=log]').click();
+    render();info();renderUsers();
+  }
+  function renderUsers(){
+    if(CUR.role!=='admin'){$('userList').innerHTML='';return}
+    const us=S.users.slice().sort((a,b)=>(b.active!==false)-(a.active!==false)||String(a.name).localeCompare(String(b.name),'ar'));
+    $('userList').innerHTML=us.length?`<div class="scroll"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th></th></tr></thead><tbody>`+us.map(u=>{const self=u.id===CUR.uid;const on=u.active!==false;
+      return `<tr style="${on?'':'opacity:.55'}"><td><b>${esc(u.name)}</b>${self?' <span class="d" style="color:var(--mute);font-size:12px">(انت)</span>':''}</td><td dir="ltr" style="text-align:start">${esc(u.username||'')}</td><td><select class="gsel" data-urole="${esc(u.id)}" ${self?'disabled':''} aria-label="الصلاحية">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td>${self?'':`<button class="btn ghost" data-uact="${esc(u.id)}" type="button">${on?'تعطيل':'تفعيل'}</button>`}</td></tr>`}).join('')+'</tbody></table></div>':'<p class="empty">ماكو مستخدمين</p>';
+  }
+  function listen(){
+    subs.forEach(u=>u());subs=[];
+    const cols={...BACKUP_COLS};if(CUR.role==='admin')cols.users='users';
+    for(const [col,key] of Object.entries(cols)){
+      subs.push(F.onSnapshot(F.collection(fs,col),s=>{S[key]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)banner('');
+        if(key==='users')renderUsers();else{render();info()}},
+        e=>banner('تعذر تحميل البيانات: '+authErr(e))));
+    }
+  }
+  async function writeAll(d){
+    const items=[];for(const [col,key] of Object.entries(BACKUP_COLS))for(const r of A_(d[key]))if(r&&r.id)items.push([col,r]);
+    for(let i=0;i<items.length;i+=400){const b=F.writeBatch(fs);for(const [col,r] of items.slice(i,i+400))b.set(F.doc(fs,col,String(r.id)),strip(r));await b.commit()}
+  }
+  async function start(u){
+    CUR.uid=u.uid;
+    let owner=null,me=null;
+    try{const s=await F.getDoc(ownerRef());owner=s.exists()?s.data():null}catch{}
+    try{const s=await F.getDoc(F.doc(fs,'users',u.uid));me=s.exists()?s.data():null}catch{}
+    const isOwner=!!owner&&A_(owner.uids).includes(u.uid);
+    if(!isOwner&&!me){showAuth('denied','هذا الحساب ما عنده صلاحية على البرنامج.');return}
+    if(!isOwner&&me.active===false){showAuth('denied','هذا الحساب معطّل. راجع المدير.');return}
+    CUR.role=isOwner?'admin':(ROLES[me.role]?me.role:'viewer');
+    CUR.name=(me&&me.name)||'المدير';
+    hideAuth();applyRole();listen();
+  }
+
+  $('authForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();if(!Au)return;
+    const login=$('aEmail').value.trim(),pw=$('aPass').value;
+    if(!login){$('aMsg').textContent='اكتب اسم المستخدم';return}
+    $('aBtn').disabled=true;$('aMsg').textContent='لحظة…';
+    try{
+      if(mode==='setup'){
+        settingUp=true;
+        const c=await Au.createUserWithEmailAndPassword(auth,toEmail(login),pw);
+        await F.setDoc(ownerRef(),{uids:[c.user.uid],created:Date.now()});
+        await F.setDoc(F.doc(fs,'users',c.user.uid),{name:'المدير',username:shortUser(toEmail(login)),role:'admin',active:true,created:Date.now()});
+        await writeAll({tasks:DEFAULT_TASKS.map((n,i)=>({id:'t'+pad(i+1),name:n,order:i+1}))});
+        settingUp=false;await start(c.user);
+      }else await Au.signInWithEmailAndPassword(auth,toEmail(login),pw);
+    }catch(e){settingUp=false;$('aMsg').textContent=authErr(e)}
+    $('aBtn').disabled=false;
+  });
+  $('aForgot').onclick=async()=>{const login=$('aEmail').value.trim();
+    if(!login.includes('@')){$('aMsg').textContent='إذا نسيت الرمز، راجع المدير حتى يسويلك حساب جديد. (رابط التغيير يوصل بس للي سجّل بإيميل حقيقي)';return}
+    try{await Au.sendPasswordResetEmail(auth,login);$('aMsg').textContent='انرسل رابط تغيير الرمز على إيميلك'}catch(e){$('aMsg').textContent=authErr(e)}};
+  $('aOut').onclick=$('bOut').onclick=()=>{subs.forEach(u=>u());subs=[];Au&&Au.signOut(auth)};
+
+  $('userForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const name=$('uName').value.trim(),user=$('uUser').value.trim().toLowerCase(),pw=$('uPass').value,role=$('uRole').value;
+    if(!name){toast('اكتب الاسم');return}
+    if(!/^[a-z0-9._-]{3,30}$/.test(user)){toast('اسم المستخدم: أحرف إنكليزية وأرقام، 3 أحرف أو أكثر');return}
+    if(pw.length<6){toast('الرمز لازم يكون 6 أحرف أو أكثر');return}
+    $('uBtn').disabled=true;
+    try{
+      if(!secAuth){const sec=Ap.initializeApp(CFG,'secondary');secAuth=Au.initializeAuth(sec,{persistence:Au.inMemoryPersistence})}
+      const c=await Au.createUserWithEmailAndPassword(secAuth,toEmail(user),pw);
+      await F.setDoc(F.doc(fs,'users',c.user.uid),{name,username:user,role,active:true,created:Date.now()});
+      await Au.signOut(secAuth);
+      $('userForm').reset();toast(`انضاف ${name}. يدخل باسم المستخدم: ${user}`);
+    }catch(e){toast(authErr(e))}
+    $('uBtn').disabled=false;
+  });
+  document.addEventListener('change',ev=>{const el=ev.target;if(!el.dataset.urole||CUR.role!=='admin')return;
+    fire(F.updateDoc(F.doc(fs,'users',el.dataset.urole),{role:el.value}));toast('انحفظت الصلاحية')});
+  document.addEventListener('click',ev=>{const b=ev.target.closest('button[data-uact]');if(!b||CUR.role!=='admin')return;
+    const u=S.users.find(x=>x.id===b.dataset.uact);if(!u)return;
+    fire(F.updateDoc(F.doc(fs,'users',u.id),{active:u.active===false}));toast(u.active===false?'انفعّل الحساب':'انعطّل الحساب')});
+
+  (async()=>{
+    showAuth('loading','جاري التحميل…');
+    try{
+      const [ap,au,f]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+      Ap=ap;Au=au;F=f;app=Ap.initializeApp(CFG);auth=Au.getAuth(app);
+      try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch{fs=F.getFirestore(app)}
+      db={collection:c=>({doc:id=>({
+        set:async o=>fire(F.setDoc(F.doc(fs,c,id),JSON.parse(JSON.stringify(o)))),
+        update:async o=>fire(F.updateDoc(F.doc(fs,c,id),o)),
+        delete:async()=>fire(F.deleteDoc(F.doc(fs,c,id)))
+      })})};
+      restoreData=writeAll;
+      Au.onAuthStateChanged(auth,async u=>{
+        if(u){if(!settingUp)await start(u);return}
+        subs.forEach(x=>x());subs=[];S.emps=[];S.tasks=[];S.entries=[];S.config=[];S.grades=[];S.users=[];CUR.uid='';CUR.role='viewer';render();
+        let setup=false;try{const s=await F.getDoc(ownerRef());setup=!s.exists()}catch{}
+        showAuth(setup?'setup':'login','');
+      });
+    }catch(e){showAuth('loading','ما گدرت أحمّل Firebase. تأكد من الإنترنت وحدّث الصفحة.')}
+  })();
+}
 }
 </script>
 </body>

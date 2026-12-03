@@ -1,0 +1,46 @@
+rules_version = '2';
+// قواعد الحماية حسب الصلاحية: مدير، تسجيل أعمال، مشاهدة فقط.
+// انسخ هذا الملف والصقه بـ Firebase > Firestore Database > Rules ثم Publish
+// (أو ينرفع تلقائياً ويا firebase deploy)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownerPath() { return /databases/$(database)/documents/meta/owner; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function isOwner() {
+      return signedIn() && exists(ownerPath()) && request.auth.uid in get(ownerPath()).data.uids;
+    }
+    function hasUser() { return signedIn() && exists(userPath()) && get(userPath()).data.active == true; }
+    function role() { return get(userPath()).data.role; }
+    function isAdmin() { return isOwner() || (hasUser() && role() == 'admin'); }
+    function canEnter() { return isAdmin() || (hasUser() && role() == 'entry'); }
+    function member() { return isOwner() || hasUser(); }
+
+    // أول حساب يتسجل يصير المدير الأساسي، وبعدها ما أحد يگدر يسوي نفسه مدير
+    match /meta/owner {
+      allow get: if true;
+      allow create: if signedIn() && !exists(ownerPath())
+                    && request.resource.data.uids == [request.auth.uid];
+      allow update: if isOwner();
+    }
+
+    // المستخدمين: المدير يضيف ويعدل، وكل واحد يقرا حسابه
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // الأعمال المسجلة: المدير وصلاحية "تسجيل أعمال" يضيفون، والحذف والتعديل للمدير بس
+    match /entries/{id} {
+      allow read: if member();
+      allow create: if isAdmin() || (canEnter() && request.resource.data.by == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // الموظفين والأعمال والإعدادات والتقييم: الكل يقرا، والمدير بس يعدل
+    match /{col}/{id} {
+      allow read: if member() && col in ['employees', 'tasks', 'config', 'grades'];
+      allow write: if isAdmin() && col in ['employees', 'tasks', 'config', 'grades'];
+    }
+  }
+}
