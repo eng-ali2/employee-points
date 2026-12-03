@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقييم نقاط الموظفين</title>
+<meta name="theme-color" content="#0f4c5c">
+<meta name="description" content="برنامج تقييم أعمال الموظفين شهرياً بالنقاط">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="نقاط الموظفين">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Cairo:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ورشة صيانة عملية، واضحة ومباشرة مثل لوحة عمل
+   IDEA: بطاقة العمل اليومية في الورشة ولوحة النقاط على الحائط
+   PICTURE: نموذج التسجيل ولوحة ترتيب الموظفين للشهر نفسه
+   COLOUR and TYPE: أزرق فولاذي غامق + رمادي معدني + برتقالي السلامة، Cairo للعناوين وPlex Arabic للنص
+   LAYOUT: شريط علوي بالشهر، تبويبات، ثم عمودان يتكدسان على الهاتف */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f4,#111618);--card:light-dark(#ffffff,#1a2225);--ink:light-dark(#14201f,#e9eeee);
+--mute:light-dark(#5b6766,#9aa7a8);--line:light-dark(#dde2e1,#2c3739);--steel:light-dark(#0f4c5c,#0c3a46);
+--steel-ink:#eaf4f5;--acc:#ff6a1a;--acc-ink:#1a0d04;--soft:light-dark(#e7eeee,#223034);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.15;text-wrap:balance}
+header{background:var(--steel);color:var(--steel-ink);padding:22px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4vw,38px)}
+.sub{opacity:.8;font-size:14px}
+.month{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:12px;padding:4px}
+.month button{background:none;color:inherit;border:0;width:44px;height:44px;border-radius:9px;font-size:20px;cursor:pointer}
+.month button:hover{background:rgba(255,255,255,.12)}
+.month strong{min-width:9em;text-align:center;font-size:17px}
+nav{display:flex;gap:4px;max-width:1240px;margin:18px auto 0;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:var(--steel-ink);opacity:.75;font:inherit;font-weight:500;padding:12px 18px;border-radius:12px 12px 0 0;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 60px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{font-size:21px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px;font-weight:500}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.grade{display:inline-grid;place-items:center;min-width:2.2em;height:2.2em;border-radius:9px;font-family:Cairo;font-weight:800;font-size:18px;background:var(--soft)}
+.g-a{background:#1f7a4d;color:#fff}.g-b{background:#2f6f9f;color:#fff}.g-bb{background:#6a5acd;color:#fff}.g-c{background:#e0a100;color:#1a1200}.g-d{background:#b3261e;color:#fff}
+select.gsel{width:auto;min-width:9em}
+.btn{font:inherit;font-weight:700;border:0;border-radius:11px;padding:10px 18px;min-height:46px;cursor:pointer;background:var(--acc);color:var(--acc-ink)}
+.btn.ghost{background:var(--soft);color:var(--ink);font-weight:500}
+.btn.wide{width:100%;margin-top:16px;font-size:17px}
+.icon{background:none;border:0;color:var(--mute);min-width:40px;min-height:40px;border-radius:9px;cursor:pointer;font:inherit;font-size:14px}
+.icon:hover{background:var(--soft);color:var(--bad)}
+.pts{display:inline-block;background:var(--soft);border-radius:8px;padding:1px 9px;font-weight:700;white-space:nowrap}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.board li:last-child{border:0}
+.rank{font-family:Cairo;font-weight:800;color:var(--mute);text-align:center}
+.board li:first-child .rank{color:var(--acc)}
+.bar{height:8px;background:var(--soft);border-radius:5px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--steel);border-radius:5px}
+:root[data-theme=dark] .bar i{background:#4fa3b5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:#4fa3b5}}
+.big{font-family:Cairo;font-weight:800;font-size:22px;white-space:nowrap}
+.feed{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.feed li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.feed .d{color:var(--mute);font-size:13px;white-space:nowrap}
+.feed .t{flex:1}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.tools .sp{flex:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-family:Cairo;font-size:30px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mute)}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{flex:1}
+.inline input.num{flex:none;width:90px;text-align:center}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+.toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.banner{background:color-mix(in srgb,var(--acc) 18%,var(--card));border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:15px}
+.banner[hidden]{display:none}
+section[hidden]{display:none}
+.detail{background:var(--bg);border-radius:12px;padding:6px 12px;margin:4px 0 8px}
+.detail div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
+.emp-row{cursor:pointer}
+.emp-row:hover td{background:var(--soft)}
+@media(max-width:600px){table{font-size:14px}.row2{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.month strong{min-width:7em}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>تقييم نقاط الموظفين</h1><div class="sub">أعمال صيانة المضخات والمحركات، حساب شهري</div></div>
+    <div class="month" aria-label="الشهر">
+      <button id="mNext" aria-label="الشهر التالي">›</button>
+      <strong id="mLabel">—</strong>
+      <button id="mPrev" aria-label="الشهر السابق">‹</button>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="log" aria-selected="true">تسجيل عمل</button>
+    <button role="tab" data-tab="report" aria-selected="false">التقرير الشهري</button>
+    <button role="tab" data-tab="div" aria-selected="false">تقرير الشعبة</button>
+    <button role="tab" data-tab="emps" aria-selected="false">الموظفين</button>
+    <button role="tab" data-tab="tasks" aria-selected="false">الأعمال</button>
+  </nav>
+</header>
+<main>
+  <div class="banner" id="banner" hidden></div>
+
+  <section id="tab-log">
+    <div class="grid">
+      <form class="card" id="logForm">
+        <h2>تسجيل عمل جديد</h2>
+        <label for="fEmp">الموظف</label>
+        <select id="fEmp" required></select>
+        <label for="fTask">العمل</label>
+        <input id="fTask" list="taskSug" required autocomplete="off" placeholder="اكتب العمل، مثلاً: فتح مضخة"><datalist id="taskSug"></datalist>
+        <label for="fPts">النقاط</label><input type="number" id="fPts" min="0" step="any" required placeholder="اكتب النقاط">
+        <input type="hidden" id="fQty" value="1">
+        <label for="fDate">التاريخ</label><input type="date" id="fDate" required>
+        <label for="fNote">ملاحظة (اختياري)</label>
+        <input id="fNote" placeholder="مثلاً: رقم المضخة أو الموقع">
+        <p class="hint" id="fCalc"></p>
+        <button class="btn wide" type="submit">سجّل العمل</button>
+      </form>
+      <div style="display:grid;gap:20px">
+        <div class="card">
+          <h2 id="boardTitle">ترتيب الموظفين هذا الشهر</h2>
+          <ul class="board" id="board"></ul>
+        </div>
+        <div class="card">
+          <h2>آخر الأعمال المسجلة بهذا الشهر</h2>
+          <ul class="feed" id="feed"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-report" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div class="tools">
+        <h2 id="repTitle" style="margin:0">التقرير</h2><span class="sp"></span>
+        <button class="btn ghost" id="bCopy">نسخ الجدول</button>
+        <button class="btn ghost" id="bCsv">تنزيل Excel</button>
+        <button class="btn" id="bHtml">طباعة التقرير</button>
+      </div>
+      <p class="hint" style="margin:0 0 10px">اضغط على اسم الموظف حتى تشوف تفاصيل أعماله.</p>
+      <div class="scroll"><table id="repTable"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-div" hidden>
+    <div class="grid" style="grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+      <div class="card">
+        <div class="tools">
+          <h2 id="divTitle" style="margin:0">تقرير الشعبة</h2><span class="sp"></span>
+          <button class="btn ghost" id="dCopy">نسخ</button>
+          <button class="btn ghost" id="dCsv">تنزيل Excel</button>
+          <button class="btn" id="dPrint">طباعة تقرير الشعبة</button>
+        </div>
+        <p class="hint" style="margin:0 0 10px">التقييم يطلع تلقائياً حسب الحدود اللي بالإعدادات. إذا تريد تغيّر تقييم موظف معين بهذا الشهر، اختاره من القائمة.</p>
+        <div class="scroll"><table id="divTable"></table></div>
+      </div>
+      <form class="card" id="cfgForm">
+        <h2>إعدادات الشعبة والتقييم</h2>
+        <label for="cDiv">اسم الشعبة</label><input id="cDiv" placeholder="مثلاً: شعبة صيانة المضخات">
+        <label for="cHead">مسؤول الشعبة</label><input id="cHead" placeholder="الاسم">
+        <label for="cMode">التقييم يعتمد على</label>
+        <select id="cMode"><option value="pct">نسبة من نقاط أعلى موظف بالشهر</option><option value="pts">عدد النقاط نفسه</option></select>
+        <label>أقل حد لكل تقييم <span id="cUnit"></span></label>
+        <div class="row4">
+          <div><label for="cA" style="margin-top:0">أ</label><input id="cA" type="number" min="0" step="any"></div>
+          <div><label for="cB" style="margin-top:0">ب</label><input id="cB" type="number" min="0" step="any"></div>
+          <div><label for="cBB" style="margin-top:0">بَ</label><input id="cBB" type="number" min="0" step="any"></div>
+          <div><label for="cC" style="margin-top:0">ج</label><input id="cC" type="number" min="0" step="any"></div>
+        </div>
+        <p class="hint">أي موظف ينزل تحت حد ج ياخذ د.</p>
+        <button class="btn wide" type="submit">احفظ الإعدادات</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="tab-emps" hidden>
+    <div class="grid">
+      <form class="card" id="empForm">
+        <h2>إضافة موظف</h2>
+        <label for="eName">اسم الموظف</label>
+        <input id="eName" required placeholder="الاسم الكامل">
+        <button class="btn wide" type="submit">أضف الموظف</button>
+      </form>
+      <div class="card"><h2>قائمة الموظفين</h2><div id="empList"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-tasks" hidden>
+    <div class="grid">
+      <form class="card" id="taskForm">
+        <h2>إضافة عمل جديد</h2>
+        <label for="tName">اسم العمل</label>
+        <input id="tName" required placeholder="مثلاً: تبديل بيرنك">
+        <button class="btn wide" type="submit">أضف العمل</button>
+        <p class="hint">الأعمال اللي هنا تطلع كاقتراحات من تكتب العمل بنموذج التسجيل. تگدر تكتب أي عمل حتى لو مو موجود بالقائمة.</p>
+      </form>
+      <div style="display:grid;gap:20px">
+        <div class="card"><h2>قائمة الأعمال</h2><div id="taskList"></div></div>
+        <div class="card" id="backupCard">
+          <h2>النسخة الاحتياطية</h2>
+          <p class="hint" style="margin:0 0 12px">البيانات محفوظة على هذا الجهاز وهذا المتصفح بس. سوّي نسخة احتياطية كل فترة، وتگدر ترجعها أو تنقلها لجهاز ثاني.</p>
+          <div class="tools" style="margin:0">
+            <button class="btn ghost" id="bBackup" type="button">تنزيل نسخة احتياطية</button>
+            <button class="btn ghost" id="bRestore" type="button">استرجاع نسخة</button>
+            <input type="file" id="fRestore" accept=".json,application/json" hidden>
+          </div>
+          <p class="hint" id="storeInfo"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const pad=n=>String(n).padStart(2,'0');
+const today=new Date();
+const todayStr=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+let cur={y:today.getFullYear(),m:today.getMonth()+1};
+const mKey=()=>`${cur.y}-${pad(cur.m)}`;
+const mName=()=>`${MONTHS[cur.m-1]} ${cur.y}`;
+const num=n=>{const v=Math.round(n*100)/100;return v.toLocaleString('en-US')};
+
+const S={emps:[],tasks:[],entries:[],config:[],grades:[]};
+let db=null,dl=null,readOnly=false;
+let openEmp=null;
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function banner(t){const b=$('banner');b.textContent=t||'';b.hidden=!t}
+
+const activeEmps=()=>S.emps.filter(e=>!e.archived).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+const activeTasks=()=>S.tasks.filter(t=>!t.archived).sort((a,b)=>(a.order??0)-(b.order??0));
+const monthEntries=()=>S.entries.filter(e=>(e.date||'').slice(0,7)===mKey());
+const empName=id=>S.emps.find(e=>e.id===id)?.name||'موظف محذوف';
+
+function totals(){
+  const by={};
+  for(const e of monthEntries()){
+    const p=(Number(e.points)||0)*(Number(e.qty)||1);
+    const r=by[e.emp]||(by[e.emp]={emp:e.emp,total:0,count:0,tasks:{}});
+    r.total+=p;r.count+=Number(e.qty)||1;
+    const k=e.taskName||'—';
+    const t=r.tasks[k]||(r.tasks[k]={qty:0,pts:0});t.qty+=Number(e.qty)||1;t.pts+=p;
+  }
+  for(const e of activeEmps()) if(!by[e.id]) by[e.id]={emp:e.id,total:0,count:0,tasks:{}};
+  return Object.values(by).sort((a,b)=>b.total-a.total||empName(a.emp).localeCompare(empName(b.emp),'ar'));
+}
+
+function renderForm(){
+  const es=activeEmps(),ts=activeTasks();
+  const ev=$('fEmp').value,pv=$('fPts').value;
+  $('fEmp').innerHTML=es.length?es.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''):'<option value="">أضف موظف أولاً من تبويب الموظفين</option>';
+  const names=[...new Set([...ts.map(t=>t.name),...S.entries.map(e=>e.taskName)].filter(Boolean))];
+  $('taskSug').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('');
+  if(es.some(e=>e.id===ev))$('fEmp').value=ev;
+  $('fPts').value=pv;
+  calc();
+}
+function calc(){
+  const t=$('fTask').value.trim();const q=Number($('fQty').value)||1;const p=Number($('fPts').value)||0;
+  $('fCalc').textContent='';
+}
+function renderBoard(){
+  $('boardTitle').textContent=`ترتيب الموظفين، ${mName()}`;
+  const rows=totals();const max=Math.max(1,...rows.map(r=>r.total));
+  $('board').innerHTML=rows.length?rows.map((r,i)=>`<li><span class="rank">${i+1}</span><div><div>${esc(empName(r.emp))}</div><div class="bar"><i style="width:${(r.total/max*100).toFixed(1)}%"></i></div></div><span class="big">${num(r.total)}</span></li>`).join(''):'<li class="empty" style="display:block">ماكو موظفين بعد</li>';
+  const list=monthEntries().slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)).slice(0,60);
+  $('feed').innerHTML=list.length?list.map(e=>`<li><span class="d">${esc(e.date)}</span><span class="t"><b>${esc(empName(e.emp))}</b>، ${esc(e.taskName)}${Number(e.qty)>1?` ×${esc(e.qty)}`:''}${e.note?` <span class="d">(${esc(e.note)})</span>`:''}</span><span class="pts">${num((Number(e.points)||0)*(Number(e.qty)||1))}</span>${readOnly?'':`<button class="icon" data-del-entry="${esc(e.id)}" aria-label="حذف">حذف</button>`}</li>`).join(''):'<li class="empty" style="display:block">ماكو أعمال مسجلة بهذا الشهر</li>';
+}
+function reportData(){
+  const rows=totals();
+  const used=[...new Set(monthEntries().map(e=>e.taskName||'—'))];
+  const order=activeTasks().map(t=>t.name);
+  used.sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)});
+  return {rows,used};
+}
+function renderReport(){
+  const {rows,used}=reportData();
+  $('repTitle').textContent=`تقرير ${mName()}`;
+  const all=rows.reduce((s,r)=>s+r.total,0),cnt=rows.reduce((s,r)=>s+r.count,0);
+  const top=rows.find(r=>r.total>0);
+  $('stats').innerHTML=`<div class="stat"><b>${num(all)}</b><span>مجموع النقاط</span></div><div class="stat"><b>${num(cnt)}</b><span>عدد الأعمال</span></div><div class="stat"><b>${rows.filter(r=>r.total>0).length}</b><span>موظفين اشتغلوا</span></div><div class="stat"><b style="font-size:20px;padding-block:5px">${top?esc(empName(top.emp)):'—'}</b><span>الأعلى نقاطاً</span></div>`;
+  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  if(!rows.length){$('repTable').innerHTML='<tr><td class="empty">ماكو بيانات</td></tr>';return}
+  const head=`<thead><tr><th>#</th><th>الموظف</th>${used.map(u=>`<th class="n">${esc(u)}</th>`).join('')}<th class="n">عدد الأعمال</th><th class="n">المجموع</th><th>التقييم</th></tr></thead>`;
+  const body=rows.map((r,i)=>{
+    let h=`<tr class="emp-row" data-emp="${esc(r.emp)}"><td>${i+1}</td><td><b>${esc(empName(r.emp))}</b></td>${used.map(u=>{const t=r.tasks[u];return `<td class="n">${t?`${num(t.qty)} <span class="d" style="color:var(--mute);font-size:12px">(${num(t.pts)})</span>`:''}</td>`}).join('')}<td class="n">${num(r.count)}</td><td class="n"><span class="pts">${num(r.total)}</span></td><td>${gBadge(gmap[r.emp])}</td></tr>`;
+    if(openEmp===r.emp){
+      const es=monthEntries().filter(e=>e.emp===r.emp).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+      h+=`<tr><td colspan="${used.length+5}"><div class="detail">${es.length?es.map(e=>`<div><span>${esc(e.date)}، ${esc(e.taskName)}${Number(e.qty)>1?` ×${esc(e.qty)}`:''}${e.note?` (${esc(e.note)})`:''}</span><b>${num((Number(e.points)||0)*(Number(e.qty)||1))}</b></div>`).join(''):'<div>ماكو أعمال</div>'}</div></td></tr>`;
+    }
+    return h}).join('');
+  const foot=`<tr class="tot"><td></td><td>المجموع</td>${used.map(u=>`<td class="n">${num(rows.reduce((s,r)=>s+(r.tasks[u]?.qty||0),0))}</td>`).join('')}<td class="n">${num(cnt)}</td><td class="n">${num(all)}</td><td></td></tr>`;
+  $('repTable').innerHTML=head+'<tbody>'+body+foot+'</tbody>';
+}
+function renderEmps(){
+  const es=activeEmps();
+  $('empList').innerHTML=es.length?es.map(e=>`<div class="inline" style="margin-bottom:8px"><input value="${esc(e.name)}" data-emp-name="${esc(e.id)}" aria-label="اسم الموظف" ${readOnly?'disabled':''}>${readOnly?'':`<button class="icon" data-del-emp="${esc(e.id)}">حذف</button>`}</div>`).join(''):'<p class="empty">ماكو موظفين. أضف أول موظف.</p>';
+}
+function renderTasks(){
+  const ts=activeTasks();
+  $('taskList').innerHTML=ts.length?`<div class="inline" style="font-size:13px;color:var(--mute);margin-bottom:4px"><span style="flex:1">اسم العمل</span><span style="width:40px"></span></div>`+ts.map(t=>`<div class="inline" style="margin-bottom:8px"><input value="${esc(t.name)}" data-task-name="${esc(t.id)}" aria-label="اسم العمل" ${readOnly?'disabled':''}>${readOnly?'':`<button class="icon" data-del-task="${esc(t.id)}">حذف</button>`}</div>`).join(''):'<p class="empty">ماكو أعمال. أضف عمل من النموذج.</p>';
+}
+const GRADES=['أ','ب','بَ','ج','د'];
+const GCLS={'أ':'g-a','ب':'g-b','بَ':'g-bb','ج':'g-c','د':'g-d'};
+const DEF_CFG={mode:'pct',limits:{pct:[90,75,60,40],pts:[40,30,20,10]},division:'',head:''};
+function cfg(){const c=S.config.find(x=>x.id==='main')||{};return{...DEF_CFG,...strip(c),limits:{...DEF_CFG.limits,...(c.limits||{})}}}
+function monthGrades(){return strip(S.grades.find(x=>x.id===mKey())||{id:''})}
+function autoGrade(total,max){
+  const c=cfg();const L=c.limits[c.mode]||DEF_CFG.limits[c.mode];
+  const v=c.mode==='pct'?(max>0?total/max*100:0):total;
+  for(let i=0;i<4;i++) if(v>=Number(L[i])&&!(c.mode==='pct'&&max<=0)) return GRADES[i];
+  return 'د';
+}
+function gradeRows(){
+  const rows=totals();const max=Math.max(0,...rows.map(r=>r.total));const ov=monthGrades();
+  return rows.map(r=>{const a=autoGrade(r.total,max);const o=GRADES.includes(ov[r.emp])?ov[r.emp]:'';return{...r,auto:a,manual:o,grade:o||a}});
+}
+const gBadge=g=>`<span class="grade ${GCLS[g]||''}">${esc(g)}</span>`;
+function renderDiv(){
+  const c=cfg();
+  $('divTitle').textContent=`تقرير ${c.division||'الشعبة'}، ${mName()}`;
+  const rows=gradeRows();
+  if(!rows.length){$('divTable').innerHTML='<tr><td class="empty">ماكو موظفين</td></tr>';}
+  else $('divTable').innerHTML=`<thead><tr><th>#</th><th>اسم الموظف</th><th class="n">عدد النقاط</th><th>التقييم</th><th>تغيير التقييم</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(empName(r.emp))}</b></td><td class="n"><span class="pts">${num(r.total)}</span></td><td>${gBadge(r.grade)}</td><td><select class="gsel" data-grade="${esc(r.emp)}" aria-label="تقييم ${esc(empName(r.emp))}" ${readOnly?'disabled':''}><option value="">تلقائي (${esc(r.auto)})</option>${GRADES.map(g=>`<option value="${g}" ${r.manual===g?'selected':''}>${g}</option>`).join('')}</select></td></tr>`).join('')+'</tbody>';
+  if(document.activeElement?.closest?.('#cfgForm'))return;
+  $('cDiv').value=c.division||'';$('cHead').value=c.head||'';$('cMode').value=c.mode;fillLimits(c.mode);
+}
+function fillLimits(mode){const c=cfg();const L=c.limits[mode]||DEF_CFG.limits[mode];['cA','cB','cBB','cC'].forEach((id,i)=>$(id).value=L[i]);$('cUnit').textContent=mode==='pct'?'(نسبة مئوية %)':'(نقاط)'}
+function render(){$('mLabel').textContent=mName();renderForm();renderBoard();renderReport();renderDiv();renderEmps();renderTasks()}
+
+// tabs
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='tab-'+b.dataset.tab);
+}));
+$('mPrev').onclick=()=>{cur.m--;if(cur.m<1){cur.m=12;cur.y--}openEmp=null;render()};
+$('mNext').onclick=()=>{cur.m++;if(cur.m>12){cur.m=1;cur.y++}openEmp=null;render()};
+$('fTask').oninput=calc;$('fPts').oninput=calc;
+$('fDate').value=todayStr;
+
+async function safe(fn,ok){
+  if(!db){toast('الحفظ غير متاح حالياً');return false}
+  if(readOnly){toast('ما عندك صلاحية تعديل');return false}
+  try{await fn();if(ok)toast(ok);return true}
+  catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;render();toast('ما عندك صلاحية تعديل')}else if(e&&e.code==='quota_exceeded'){toast('امتلأت مساحة الحفظ')}else toast('صار خطأ بالحفظ، حاول مرة ثانية');return false}
+}
+const strip=o=>{const {id,...r}=o;return r};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+$('logForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const name=$('fTask').value.trim().replace(/\s+/g,' ');const emp=$('fEmp').value;
+  if(!emp){toast('اختار الموظف');return}
+  if(!name){toast('اكتب العمل');return}
+  const t=S.tasks.find(x=>!x.archived&&x.name.trim()===name)||{id:'',name};
+  const q=Math.max(1,Math.round(Number($('fQty').value)||1));
+  const d=$('fDate').value||todayStr;
+  const pts=Number($('fPts').value);if($('fPts').value===''||!(pts>=0)){toast('اكتب النقاط');return}
+  const rec={emp,task:t.id,taskName:t.name,points:pts,qty:q,date:d,note:$('fNote').value.trim(),created:Date.now()};
+  if(await safe(()=>db.collection('entries').doc(rid()).set(rec),`انسجل: ${t.name} لـ ${empName(emp)}`)){
+    $('fQty').value=1;$('fNote').value='';$('fPts').value='';calc();
+    const [y,m]=d.split('-').map(Number);if(y!==cur.y||m!==cur.m){cur={y,m};render()}
+  }
+});
+$('empForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const n=$('eName').value.trim();if(!n)return;
+  if(await safe(()=>db.collection('employees').doc(rid()).set({name:n,created:Date.now()}),'انضاف الموظف'))$('eName').value='';
+});
+$('taskForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const n=$('tName').value.trim();if(!n)return;
+  const order=Math.max(0,...S.tasks.map(t=>t.order||0))+1;
+  if(await safe(()=>db.collection('tasks').doc(rid()).set({name:n,order}),'انضاف العمل')){$('tName').value=''}
+});
+
+// confirm-by-second-click delete
+function armed(btn){if(btn.dataset.armed){return true}btn.dataset.armed=1;const o=btn.textContent;btn.textContent='متأكد؟';btn.style.color='var(--bad)';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=o;btn.style.color=''}},3000);return false}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');
+  if(b?.dataset.delEntry){if(armed(b))await safe(()=>db.collection('entries').doc(b.dataset.delEntry).delete(),'انحذف');return}
+  if(b?.dataset.delEmp){if(armed(b)){const e=S.emps.find(x=>x.id===b.dataset.delEmp);await safe(()=>db.collection('employees').doc(e.id).set({...strip(e),archived:true}),'انحذف الموظف')}return}
+  if(b?.dataset.delTask){if(armed(b)){const t=S.tasks.find(x=>x.id===b.dataset.delTask);await safe(()=>db.collection('tasks').doc(t.id).set({...strip(t),archived:true}),'انحذف العمل')}return}
+  const tr=ev.target.closest('tr.emp-row');
+  if(tr){openEmp=openEmp===tr.dataset.emp?null:tr.dataset.emp;renderReport()}
+});
+document.addEventListener('change',async ev=>{
+  const el=ev.target;
+  if(el.dataset.empName){const v=el.value.trim();const e=S.emps.find(x=>x.id===el.dataset.empName);if(v&&e&&v!==e.name)await safe(()=>db.collection('employees').doc(e.id).update({name:v}),'انحفظ الاسم')}
+  if(el.dataset.taskName){const v=el.value.trim();const t=S.tasks.find(x=>x.id===el.dataset.taskName);if(v&&t&&v!==t.name)await safe(()=>db.collection('tasks').doc(t.id).update({name:v}),'انحفظ اسم العمل')}
+  if(el.dataset.taskPts){const v=Number(el.value);const t=S.tasks.find(x=>x.id===el.dataset.taskPts);if(el.value!==''&&v>=0&&t&&v!==Number(t.points))await safe(()=>db.collection('tasks').doc(t.id).update({points:v}),'انحفظت النقاط')}
+});
+
+$('cMode').onchange=()=>fillLimits($('cMode').value);
+$('cfgForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const c=cfg();const mode=$('cMode').value;
+  const L=['cA','cB','cBB','cC'].map(id=>Number($(id).value));
+  if(L.some(x=>!(x>=0))){toast('اكتب كل الحدود');return}
+  if(!(L[0]>=L[1]&&L[1]>=L[2]&&L[2]>=L[3])){toast('لازم أ أكبر من ب، وب أكبر من بَ، وهكذا');return}
+  const lim={...c.limits,[mode]:L};
+  if(await safe(()=>db.collection('config').doc('main').set({mode,limits:lim,division:$('cDiv').value.trim(),head:$('cHead').value.trim()}),'انحفظت الإعدادات'))document.activeElement?.blur?.();
+});
+document.addEventListener('change',async ev=>{
+  const el=ev.target;if(!el.dataset.grade)return;
+  const g=monthGrades();if(el.value)g[el.dataset.grade]=el.value;else delete g[el.dataset.grade];
+  await safe(()=>db.collection('grades').doc(mKey()).set(g),'انحفظ التقييم');
+});
+function divCsv(){
+  const c=cfg();const q=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const lines=[[`تقرير ${c.division||'الشعبة'}`],[`الشهر: ${mName()}`],[],['#','اسم الموظف','عدد النقاط','التقييم']];
+  gradeRows().forEach((r,i)=>lines.push([i+1,empName(r.emp),r.total,r.grade]));
+  return '﻿'+lines.map(l=>l.map(q).join(',')).join('\r\n');
+}
+function divPrintable(){
+  const c=cfg();const rows=gradeRows();
+  const tr=rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:right">${esc(empName(r.emp))}</td><td>${num(r.total)}</td><td style="font-size:18px;font-weight:bold">${esc(r.grade)}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الشعبة ${esc(mName())}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:30px;color:#111}h1{font-size:22px;margin:0 0 4px}p{margin:4px 0}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:16px}th,td{border:1px solid #999;padding:7px 9px;text-align:center}th{background:#eee}.s{margin-top:50px;display:flex;justify-content:space-between}</style></head><body onload="window.print()"><h1>تقرير تقييم ${esc(c.division||'الشعبة')}</h1><p>الشهر: ${esc(mName())}</p><table><thead><tr><th>#</th><th>اسم الموظف</th><th>عدد النقاط</th><th>التقييم</th></tr></thead><tbody>${tr}</tbody></table><div class="s"><span>مسؤول الشعبة: ${esc(c.head)||'................'}</span><span>التوقيع: ................</span><span>التاريخ: ................</span></div></body></html>`;
+}
+$('dCopy').onclick=async()=>{const t=[['#','اسم الموظف','عدد النقاط','التقييم'].join('\t'),...gradeRows().map((r,i)=>[i+1,empName(r.emp),r.total,r.grade].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('انسخ، الصقه بـ Excel')}catch{toast('ما گدرت أنسخ')}};
+$('dCsv').onclick=()=>save(`تقرير-الشعبة-${mKey()}.csv`,divCsv(),'text/csv;charset=utf-8');
+$('dPrint').onclick=()=>printDoc(divPrintable(),`تقرير-الشعبة-${mKey()}.html`);
+
+// export
+function csv(){
+  const {rows,used}=reportData();
+  const q=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const lines=[[`تقرير ${mName()}`],[],['#','الموظف',...used.map(u=>u+' (عدد)'),...used.map(u=>u+' (نقاط)'),'عدد الأعمال','المجموع','التقييم']];
+  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  rows.forEach((r,i)=>lines.push([i+1,empName(r.emp),...used.map(u=>r.tasks[u]?.qty||0),...used.map(u=>r.tasks[u]?.pts||0),r.count,r.total,gmap[r.emp]]));
+  return '﻿'+lines.map(l=>l.map(q).join(',')).join('\r\n');
+}
+function printable(){
+  const {rows,used}=reportData();
+  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  const tr=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(empName(r.emp))}</td>${used.map(u=>`<td>${r.tasks[u]?`${num(r.tasks[u].qty)} (${num(r.tasks[u].pts)})`:''}</td>`).join('')}<td>${num(r.count)}</td><td><b>${num(r.total)}</b></td><td><b>${esc(gmap[r.emp])}</b></td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${esc(mName())}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:30px;color:#111}h1{font-size:22px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px 8px;text-align:center}th{background:#eee}td:nth-child(2){text-align:right}.s{margin-top:40px;display:flex;justify-content:space-between}</style></head><body onload="window.print()"><h1>تقرير نقاط الموظفين، ${esc(mName())}</h1><p>الرقم داخل القوس هو النقاط، والرقم الأول هو عدد مرات العمل.</p><table><thead><tr><th>#</th><th>الموظف</th>${used.map(u=>`<th>${esc(u)}</th>`).join('')}<th>عدد الأعمال</th><th>المجموع</th><th>التقييم</th></tr></thead><tbody>${tr}</tbody></table><div class="s"><span>توقيع المسؤول: ................</span><span>التاريخ: ................</span></div></body></html>`;
+}
+$('bCopy').onclick=async()=>{
+  const {rows,used}=reportData();
+  const t=[['#','الموظف',...used,'عدد الأعمال','المجموع'].join('\t'),...rows.map((r,i)=>[i+1,empName(r.emp),...used.map(u=>r.tasks[u]?`${r.tasks[u].qty} (${r.tasks[u].pts})`:''),r.count,r.total].join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('انسخ الجدول، الصقه بـ Excel')}catch{toast('ما گدرت أنسخ')}
+};
+$('bCsv').onclick=()=>save(`نقاط-${mKey()}.csv`,csv(),'text/csv;charset=utf-8');
+$('bHtml').onclick=()=>printDoc(printable(),`تقرير-${mKey()}.html`);
+
+// local storage layer
+function save(filename,data,type){try{const b=new Blob([data],{type:type||'text/plain;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch{toast('ما تم التنزيل')}}
+function printDoc(html,filename){const w=window.open('','_blank');if(w){w.document.open();w.document.write(html);w.document.close()}else save(filename,html,'text/html;charset=utf-8')}
+const KEY='pump-points-v1';
+const DEFAULT_TASKS=['فتح مضخة','شدة مضخة','موازنة مضخة','عمل على fan','فتح محرك','شد محرك','فحص مضخة','ربط قوايش','تجفيت مضخة','تجفيت محرك'];
+const COL={employees:'emps',tasks:'tasks',entries:'entries',config:'config',grades:'grades'};
+const A=v=>Array.isArray(v)?v:[];
+function clean(d){return{emps:A(d.emps),tasks:A(d.tasks),entries:A(d.entries),config:A(d.config),grades:A(d.grades)}}
+const pack=()=>({emps:S.emps,tasks:S.tasks,entries:S.entries,config:S.config,grades:S.grades});
+function load(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+  if(d){Object.assign(S,clean(d))}
+  else{S.tasks=DEFAULT_TASKS.map((n,i)=>({id:'t'+pad(i+1),name:n,order:i+1}));try{persist()}catch{banner('المتصفح مانع الحفظ. افتح البرنامج بمتصفح عادي (مو وضع التصفح الخفي).')}}
+}
+function persist(){localStorage.setItem(KEY,JSON.stringify({v:2,...pack()}))}
+function commit(){persist();render();info()}
+db={collection:c=>{const k=COL[c];return{doc:id=>({
+  set:async o=>{const a=S[k];const r={...JSON.parse(JSON.stringify(o)),id};const n=a.findIndex(x=>x.id===id);if(n<0)a.push(r);else a[n]=r;commit()},
+  update:async o=>{const r=S[k].find(x=>x.id===id);if(!r)throw new Error('missing');Object.assign(r,o);commit()},
+  delete:async()=>{S[k]=S[k].filter(x=>x.id!==id);commit()}
+})}}};
+function info(){$('storeInfo').textContent=`محفوظ حالياً: ${activeEmps().length} موظف، ${S.entries.length} عمل مسجل.`}
+$('bBackup').onclick=()=>save(`نسخة-احتياطية-نقاط-${todayStr}.json`,JSON.stringify({v:2,app:'pump-points',saved:new Date().toISOString(),...pack()},null,1),'application/json');
+$('bRestore').onclick=ev=>{if(armed(ev.currentTarget))$('fRestore').click()};
+$('fRestore').onchange=async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||d.app!=='pump-points')throw 0;Object.assign(S,clean(d));commit();toast('انرجعت النسخة الاحتياطية')}
+  catch{toast('الملف مو نسخة احتياطية صحيحة')}
+};
+window.addEventListener('storage',e=>{if(e.key===KEY){load();render();info()}});
+load();render();info();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+}
+</script>
+</body>
+</html>
