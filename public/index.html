@@ -41,6 +41,7 @@ nav button{flex:none;background:none;border:0;color:var(--steel-ink);opacity:.75
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
 main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 60px}
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(min-width:861px){.div-grid{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h2{font-size:21px;margin-bottom:14px}
@@ -102,8 +103,25 @@ section[hidden]{display:none}
 .detail div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
 .emp-row{cursor:pointer}
 .emp-row:hover td{background:var(--soft)}
-@media(max-width:600px){table{font-size:14px}.row2{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.month strong{min-width:7em}}
+@media(max-width:600px){table{font-size:14px}.row2{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ header{padding:14px 14px 0}h1{font-size:24px}.sub{display:none}.top{gap:10px}
+ .top>div{flex:1 1 100%}.month{justify-content:space-between}.month strong{min-width:0;flex:1}
+ .top>div:last-child:not(.month){justify-content:space-between}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding-bottom:12px;overflow:visible}
+ nav button{border-radius:10px;padding:8px 4px;font-size:14px;background:rgba(255,255,255,.08);text-align:center;min-width:0}
+ nav button[aria-selected=true]{background:var(--bg)}
+ main{padding:16px 12px 48px}.card{padding:16px;border-radius:14px}.card h2{font-size:19px}
+ .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tools h2{grid-column:1/-1}.tools .sp{display:none}
+ .tools .btn{width:100%;padding-inline:8px}.tools .btn:nth-last-child(1 of .btn:not([hidden])){grid-column:1/-1}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:10px 12px}.stat b{font-size:24px}
+ .board li{grid-template-columns:1.5em minmax(0,1fr) auto}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:4px 0;padding-inline-start:7.5em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}
+ .stack td:empty,#divTable td:first-child{display:none}.stack select{width:100%}
+}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
@@ -184,7 +202,7 @@ section[hidden]{display:none}
   </section>
 
   <section id="tab-div" hidden>
-    <div class="grid" style="grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+    <div class="grid div-grid">
       <div class="card">
         <div class="tools">
           <h2 id="divTitle" style="margin:0">تقرير الشعبة</h2><span class="sp"></span>
@@ -193,7 +211,7 @@ section[hidden]{display:none}
           <button class="btn" id="dPrint">طباعة تقرير الشعبة</button>
         </div>
         <p class="hint" style="margin:0 0 10px">التقييم يطلع تلقائياً حسب الحدود اللي بالإعدادات. إذا تريد تغيّر تقييم موظف معين بهذا الشهر، اختاره من القائمة.</p>
-        <div class="scroll"><table id="divTable"></table></div>
+        <div class="scroll"><table id="divTable" class="stack"></table></div>
       </div>
       <form class="card" id="cfgForm">
         <h2>إعدادات الشعبة والتقييم</h2>
@@ -591,8 +609,8 @@ if(!CFG){
   function renderUsers(){
     if(CUR.role!=='admin'){$('userList').innerHTML='';return}
     const us=S.users.slice().sort((a,b)=>(b.active!==false)-(a.active!==false)||String(a.name).localeCompare(String(b.name),'ar'));
-    $('userList').innerHTML=us.length?`<div class="scroll"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th></th></tr></thead><tbody>`+us.map(u=>{const self=u.id===CUR.uid;const on=u.active!==false;
-      return `<tr style="${on?'':'opacity:.55'}"><td><b>${esc(u.name)}</b>${self?' <span class="d" style="color:var(--mute);font-size:12px">(انت)</span>':''}</td><td dir="ltr" style="text-align:start">${esc(u.username||'')}</td><td><select class="gsel" data-urole="${esc(u.id)}" ${self?'disabled':''} aria-label="الصلاحية">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td>${self?'':`<button class="btn ghost" data-uact="${esc(u.id)}" type="button">${on?'تعطيل':'تفعيل'}</button>`}</td></tr>`}).join('')+'</tbody></table></div>':'<p class="empty">ماكو مستخدمين</p>';
+    $('userList').innerHTML=us.length?`<div class="scroll"><table class="stack"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th></th></tr></thead><tbody>`+us.map(u=>{const self=u.id===CUR.uid;const on=u.active!==false;
+      return `<tr style="${on?'':'opacity:.55'}"><td><b>${esc(u.name)}</b>${self?' <span class="d" style="color:var(--mute);font-size:12px">(انت)</span>':''}</td><td><span dir="ltr">${esc(u.username||'')}</span></td><td><select class="gsel" data-urole="${esc(u.id)}" ${self?'disabled':''} aria-label="الصلاحية">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td><td>${self?'':`<button class="btn ghost" data-uact="${esc(u.id)}" type="button">${on?'تعطيل':'تفعيل'}</button>`}</td></tr>`}).join('')+'</tbody></table></div>':'<p class="empty">ماكو مستخدمين</p>';
   }
   function listen(){
     subs.forEach(u=>u());subs=[];
