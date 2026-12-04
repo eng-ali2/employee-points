@@ -49,7 +49,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px;font-weig
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
 input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 60%,transparent);outline-offset:1px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.row4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grade{display:inline-grid;place-items:center;min-width:2.2em;height:2.2em;border-radius:9px;font-family:Cairo;font-weight:800;font-size:18px;background:var(--soft)}
 .g-a{background:#1f7a4d;color:#fff}.g-b{background:#2f6f9f;color:#fff}.g-bb{background:#6a5acd;color:#fff}.g-c{background:#e0a100;color:#1a1200}.g-d{background:#b3261e;color:#fff}
 select.gsel{width:auto;min-width:9em}
@@ -104,7 +104,7 @@ section[hidden]{display:none}
 .detail div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
 .emp-row{cursor:pointer}
 .emp-row:hover td{background:var(--soft)}
-@media(max-width:600px){table{font-size:14px}.row2{grid-template-columns:minmax(0,1fr)}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){table{font-size:14px}.row2{grid-template-columns:minmax(0,1fr)}
  header{padding:14px 14px 0}h1{font-size:24px}.sub{display:none}.top{gap:10px}
  .top>div{flex:1 1 100%}.month{justify-content:space-between}.month strong{min-width:0;flex:1}
  .top>div:last-child:not(.month){justify-content:space-between}
@@ -225,7 +225,6 @@ section[hidden]{display:none}
         <div class="row4">
           <div><label for="cA" style="margin-top:0">أ</label><input id="cA" type="number" min="0" step="any"></div>
           <div><label for="cB" style="margin-top:0">ب</label><input id="cB" type="number" min="0" step="any"></div>
-          <div><label for="cBB" style="margin-top:0">بَ</label><input id="cBB" type="number" min="0" step="any"></div>
           <div><label for="cC" style="margin-top:0">ج</label><input id="cC" type="number" min="0" step="any"></div>
         </div>
         <p class="hint">أي موظف ينزل تحت حد ج ياخذ د.</p>
@@ -387,15 +386,15 @@ function renderTasks(){
   const ts=activeTasks();
   $('taskList').innerHTML=ts.length?`<div class="inline" style="font-size:13px;color:var(--mute);margin-bottom:4px"><span style="flex:1">اسم العمل</span><span style="width:40px"></span></div>`+ts.map(t=>`<div class="inline" style="margin-bottom:8px"><input value="${esc(t.name)}" data-task-name="${esc(t.id)}" aria-label="اسم العمل" ${readOnly?'disabled':''}>${readOnly?'':`<button class="icon" data-del-task="${esc(t.id)}">حذف</button>`}</div>`).join(''):'<p class="empty">ماكو أعمال. أضف عمل من النموذج.</p>';
 }
-const GRADES=['أ','ب','بَ','ج','د'];
-const GCLS={'أ':'g-a','ب':'g-b','بَ':'g-bb','ج':'g-c','د':'g-d'};
-const DEF_CFG={mode:'pct',limits:{pct:[90,75,60,40],pts:[40,30,20,10]},division:'',head:''};
-function cfg(){const c=S.config.find(x=>x.id==='main')||{};return{...DEF_CFG,...strip(c),limits:{...DEF_CFG.limits,...(c.limits||{})}}}
+const GRADES=['أ','ب','ج','د'];
+const GCLS={'أ':'g-a','ب':'g-b','ج':'g-c','د':'g-d'};
+const DEF_CFG={mode:'pct',limits:{pct:[90,75,50],pts:[40,25,10]},division:'',head:''};
+function cfg(){const c=S.config.find(x=>x.id==='main')||{};const lim={...DEF_CFG.limits,...(c.limits||{})};for(const k in lim){const a=lim[k];if(Array.isArray(a)&&a.length===4)lim[k]=[a[0],a[1],a[3]]}return{...DEF_CFG,...strip(c),limits:lim}}
 function monthGrades(){return strip(S.grades.find(x=>x.id===mKey())||{id:''})}
 function autoGrade(total,max){
   const c=cfg();const L=c.limits[c.mode]||DEF_CFG.limits[c.mode];
   const v=c.mode==='pct'?(max>0?total/max*100:0):total;
-  for(let i=0;i<4;i++) if(v>=Number(L[i])&&!(c.mode==='pct'&&max<=0)) return GRADES[i];
+  for(let i=0;i<3;i++) if(v>=Number(L[i])&&!(c.mode==='pct'&&max<=0)) return GRADES[i];
   return 'د';
 }
 const isContract=id=>!!S.emps.find(e=>e.id===id)?.contract;
@@ -415,7 +414,7 @@ function renderDiv(){
   if(document.activeElement?.closest?.('#cfgForm'))return;
   $('cDiv').value=c.division||'';$('cHead').value=c.head||'';$('cMode').value=c.mode;fillLimits(c.mode);
 }
-function fillLimits(mode){const c=cfg();const L=c.limits[mode]||DEF_CFG.limits[mode];['cA','cB','cBB','cC'].forEach((id,i)=>$(id).value=L[i]);$('cUnit').textContent=mode==='pct'?'(نسبة مئوية %)':'(نقاط)'}
+function fillLimits(mode){const c=cfg();const L=c.limits[mode]||DEF_CFG.limits[mode];['cA','cB','cC'].forEach((id,i)=>$(id).value=L[i]);$('cUnit').textContent=mode==='pct'?'(نسبة مئوية %)':'(نقاط)'}
 function render(){$('mLabel').textContent=mName();renderForm();renderBoard();renderReport();renderDiv();renderEmps();renderTasks()}
 
 // tabs
@@ -483,9 +482,9 @@ document.addEventListener('change',async ev=>{
 $('cMode').onchange=()=>fillLimits($('cMode').value);
 $('cfgForm').addEventListener('submit',async ev=>{
   ev.preventDefault();const c=cfg();const mode=$('cMode').value;
-  const L=['cA','cB','cBB','cC'].map(id=>Number($(id).value));
+  const L=['cA','cB','cC'].map(id=>Number($(id).value));
   if(L.some(x=>!(x>=0))){toast('اكتب كل الحدود');return}
-  if(!(L[0]>=L[1]&&L[1]>=L[2]&&L[2]>=L[3])){toast('لازم أ أكبر من ب، وب أكبر من بَ، وهكذا');return}
+  if(!(L[0]>=L[1]&&L[1]>=L[2])){toast('لازم حد أ أكبر من ب، وب أكبر من ج');return}
   const lim={...c.limits,[mode]:L};
   if(await safe(()=>db.collection('config').doc('main').set({mode,limits:lim,division:$('cDiv').value.trim(),head:$('cHead').value.trim()}),'انحفظت الإعدادات'))document.activeElement?.blur?.();
 });
