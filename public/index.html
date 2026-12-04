@@ -211,7 +211,7 @@ section[hidden]{display:none}
           <button class="btn ghost" id="dCsv">تنزيل Excel</button>
           <button class="btn" id="dPrint">طباعة تقرير الشعبة</button>
         </div>
-        <p class="hint" style="margin:0 0 10px">التقييم يطلع تلقائياً حسب الحدود اللي بالإعدادات. إذا تريد تغيّر تقييم موظف معين بهذا الشهر، اختاره من القائمة.</p>
+        <p class="hint" style="margin:0 0 10px">الموظفين مرتبين حسب النقاط، والتقييم يتوزع عليهم حسب النسب اللي بالإعدادات. وتگدر تغيّر تقييم أي موظف من القائمة.</p>
         <p class="hint" id="divNote" style="margin:-6px 0 10px"></p>
         <div class="scroll"><table id="divTable" class="stack"></table></div>
       </div>
@@ -219,15 +219,13 @@ section[hidden]{display:none}
         <h2>إعدادات الشعبة والتقييم</h2>
         <label for="cDiv">اسم الشعبة</label><input id="cDiv" placeholder="مثلاً: شعبة صيانة المضخات">
         <label for="cHead">مسؤول الشعبة</label><input id="cHead" placeholder="الاسم">
-        <label for="cMode">التقييم يعتمد على</label>
-        <select id="cMode"><option value="pct">نسبة من نقاط أعلى موظف بالشهر</option><option value="pts">عدد النقاط نفسه</option></select>
-        <label>أقل حد لكل تقييم <span id="cUnit"></span></label>
+        <label>نسبة الموظفين لكل تقييم %</label>
         <div class="row4">
           <div><label for="cA" style="margin-top:0">أ</label><input id="cA" type="number" min="0" step="any"></div>
           <div><label for="cB" style="margin-top:0">ب</label><input id="cB" type="number" min="0" step="any"></div>
           <div><label for="cC" style="margin-top:0">ج</label><input id="cC" type="number" min="0" step="any"></div>
         </div>
-        <p class="hint">أي موظف ينزل تحت حد ج ياخذ د.</p>
+        <p class="hint" id="cSum"></p><p class="hint">الموظفين يترتبون حسب نقاطهم: أول نسبة منهم ياخذون أ، واللي بعدهم ب، وبعدهم ج، والباقي د. مثلاً 10 موظفين ويا 30/40/30: أول 3 أ، و4 ب، و3 ج.</p>
         <button class="btn wide" type="submit">احفظ الإعدادات</button>
       </form>
     </div>
@@ -388,20 +386,19 @@ function renderTasks(){
 }
 const GRADES=['أ','ب','ج','د'];
 const GCLS={'أ':'g-a','ب':'g-b','ج':'g-c','د':'g-d'};
-const DEF_CFG={mode:'pct',limits:{pct:[90,75,50],pts:[40,25,10]},division:'',head:''};
-function cfg(){const c=S.config.find(x=>x.id==='main')||{};const lim={...DEF_CFG.limits,...(c.limits||{})};for(const k in lim){const a=lim[k];if(Array.isArray(a)&&a.length===4)lim[k]=[a[0],a[1],a[3]]}return{...DEF_CFG,...strip(c),limits:lim}}
+const DEF_CFG={share:[30,40,30],division:'',head:''};
+function cfg(){const c=S.config.find(x=>x.id==='main')||{};const sh=Array.isArray(c.share)&&c.share.length===3?c.share:DEF_CFG.share;return{...DEF_CFG,...strip(c),share:sh}}
 function monthGrades(){return strip(S.grades.find(x=>x.id===mKey())||{id:''})}
-function autoGrade(total,max){
-  const c=cfg();const L=c.limits[c.mode]||DEF_CFG.limits[c.mode];
-  const v=c.mode==='pct'?(max>0?total/max*100:0):total;
-  for(let i=0;i<3;i++) if(v>=Number(L[i])&&!(c.mode==='pct'&&max<=0)) return GRADES[i];
+function gradeByRank(i,n){
+  const L=cfg().share.map(Number);const f=(i+1)/n*100-1e-9;let cum=0;
+  for(let k=0;k<3;k++){cum+=L[k]||0;if(f<=cum)return GRADES[k]}
   return 'د';
 }
 const isContract=id=>!!S.emps.find(e=>e.id===id)?.contract;
 function gradeMap(){const m=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));for(const e of S.emps)if(e.contract)m[e.id]='عقد';return m}
 function gradeRows(){
-  const rows=totals().filter(r=>!isContract(r.emp));const max=Math.max(0,...rows.map(r=>r.total));const ov=monthGrades();
-  return rows.map(r=>{const a=autoGrade(r.total,max);const o=GRADES.includes(ov[r.emp])?ov[r.emp]:'';return{...r,auto:a,manual:o,grade:o||a}});
+  const rows=totals().filter(r=>!isContract(r.emp));const ov=monthGrades();const n=rows.length;
+  return rows.map((r,i)=>{const a=gradeByRank(i,n);const o=GRADES.includes(ov[r.emp])?ov[r.emp]:'';return{...r,auto:a,manual:o,grade:o||a}});
 }
 const gBadge=g=>`<span class="grade ${GCLS[g]||''}">${esc(g)}</span>`;
 function renderDiv(){
@@ -412,9 +409,11 @@ function renderDiv(){
   if(!rows.length){$('divTable').innerHTML='<tr><td class="empty">ماكو موظفين</td></tr>';}
   else $('divTable').innerHTML=`<thead><tr><th>#</th><th>اسم الموظف</th><th class="n">عدد النقاط</th><th>التقييم</th><th>تغيير التقييم</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(empName(r.emp))}</b></td><td class="n"><span class="pts">${num(r.total)}</span></td><td>${gBadge(r.grade)}</td><td><select class="gsel" data-grade="${esc(r.emp)}" aria-label="تقييم ${esc(empName(r.emp))}" ${readOnly?'disabled':''}><option value="">تلقائي (${esc(r.auto)})</option>${GRADES.map(g=>`<option value="${g}" ${r.manual===g?'selected':''}>${g}</option>`).join('')}</select></td></tr>`).join('')+'</tbody>';
   if(document.activeElement?.closest?.('#cfgForm'))return;
-  $('cDiv').value=c.division||'';$('cHead').value=c.head||'';$('cMode').value=c.mode;fillLimits(c.mode);
+  $('cDiv').value=c.division||'';$('cHead').value=c.head||'';fillLimits();
 }
-function fillLimits(mode){const c=cfg();const L=c.limits[mode]||DEF_CFG.limits[mode];['cA','cB','cC'].forEach((id,i)=>$(id).value=L[i]);$('cUnit').textContent=mode==='pct'?'(نسبة مئوية %)':'(نقاط)'}
+function fillLimits(){const L=cfg().share;['cA','cB','cC'].forEach((id,i)=>$(id).value=L[i]);showSum()}
+function showSum(){const s=['cA','cB','cC'].reduce((a,id)=>a+(Number($(id).value)||0),0);$('cSum').textContent=s<100?`المجموع ${num(s)}%، والباقي (${num(100-s)}%) ياخذون د.`:s===100?'المجموع 100%، فما أحد ياخذ د إلا إذا تختاره بنفسك.':`المجموع ${num(s)}%، وهذا أكثر من 100%.`}
+['cA','cB','cC'].forEach(id=>$(id).addEventListener('input',showSum));
 function render(){$('mLabel').textContent=mName();renderForm();renderBoard();renderReport();renderDiv();renderEmps();renderTasks()}
 
 // tabs
@@ -479,17 +478,16 @@ document.addEventListener('change',async ev=>{
   if(el.dataset.taskPts){const v=Number(el.value);const t=S.tasks.find(x=>x.id===el.dataset.taskPts);if(el.value!==''&&v>=0&&t&&v!==Number(t.points))await safe(()=>db.collection('tasks').doc(t.id).update({points:v}),'انحفظت النقاط')}
 });
 
-$('cMode').onchange=()=>fillLimits($('cMode').value);
 $('cfgForm').addEventListener('submit',async ev=>{
-  ev.preventDefault();const c=cfg();const mode=$('cMode').value;
+  ev.preventDefault();const c=cfg();
   const L=['cA','cB','cC'].map(id=>Number($(id).value));
-  if(L.some(x=>!(x>=0))){toast('اكتب كل الحدود');return}
-  if(!(L[0]>=L[1]&&L[1]>=L[2])){toast('لازم حد أ أكبر من ب، وب أكبر من ج');return}
-  const lim={...c.limits,[mode]:L};
-  if(await safe(()=>db.collection('config').doc('main').set({mode,limits:lim,division:$('cDiv').value.trim(),head:$('cHead').value.trim()}),'انحفظت الإعدادات'))document.activeElement?.blur?.();
+  if(L.some(x=>!(x>=0))){toast('اكتب كل النسب');return}
+  if(L[0]+L[1]+L[2]>100){toast('مجموع النسب لازم ما يزيد على 100%');return}
+  if(await safe(()=>db.collection('config').doc('main').set({share:L,division:$('cDiv').value.trim(),head:$('cHead').value.trim()}),'انحفظت الإعدادات'))document.activeElement?.blur?.();
 });
 document.addEventListener('change',async ev=>{
-  const el=ev.target;if(!el.dataset.grade)return;
+  const el=ev.target;
+  if(!el.dataset.grade)return;
   const g=monthGrades();if(el.value)g[el.dataset.grade]=el.value;else delete g[el.dataset.grade];
   await safe(()=>db.collection('grades').doc(mKey()).set(g),'انحفظ التقييم');
 });
