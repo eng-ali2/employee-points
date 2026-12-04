@@ -1,5 +1,5 @@
 // يخزن ملفات البرنامج حتى يشتغل بدون إنترنت
-const CACHE = 'employee-points-v2';
+const CACHE = 'employee-points-v3';
 const CORE = ['./', './index.html', './manifest.json', './config.js', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -88,6 +88,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .stat span{font-size:13px;color:var(--mute)}
 .inline{display:flex;gap:8px;align-items:center}
 .inline input{flex:1}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:0;white-space:nowrap;cursor:pointer;min-height:44px}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 .inline input.num{flex:none;width:90px;text-align:center}
 .empty{color:var(--mute);text-align:center;padding:24px 8px}
 .authwrap{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:8;padding:16px;overflow:auto}.authwrap[hidden]{display:none}.authcard{width:min(420px,100%)}.authcard [hidden]{display:none}
@@ -211,6 +212,7 @@ section[hidden]{display:none}
           <button class="btn" id="dPrint">طباعة تقرير الشعبة</button>
         </div>
         <p class="hint" style="margin:0 0 10px">التقييم يطلع تلقائياً حسب الحدود اللي بالإعدادات. إذا تريد تغيّر تقييم موظف معين بهذا الشهر، اختاره من القائمة.</p>
+        <p class="hint" id="divNote" style="margin:-6px 0 10px"></p>
         <div class="scroll"><table id="divTable" class="stack"></table></div>
       </div>
       <form class="card" id="cfgForm">
@@ -255,9 +257,11 @@ section[hidden]{display:none}
         <h2>إضافة موظف</h2>
         <label for="eName">اسم الموظف</label>
         <input id="eName" required placeholder="الاسم الكامل">
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="eContract">موظف عقد (ما يدخل بتقرير الشعبة)</label>
         <button class="btn wide" type="submit">أضف الموظف</button>
       </form>
-      <div class="card"><h2>قائمة الموظفين</h2><div id="empList"></div></div>
+      <div class="card"><h2>قائمة الموظفين</h2><div id="empList"></div>
+        <p class="hint">أشّر على <b>عقد</b> للموظف اللي ما يدخل بتقييم الشعبة. يبقى يتسجل عليه أعمال ويطلع بالتقرير الشهري عادي.</p></div>
     </div>
   </section>
 
@@ -362,7 +366,7 @@ function renderReport(){
   const all=rows.reduce((s,r)=>s+r.total,0),cnt=rows.reduce((s,r)=>s+r.count,0);
   const top=rows.find(r=>r.total>0);
   $('stats').innerHTML=`<div class="stat"><b>${num(all)}</b><span>مجموع النقاط</span></div><div class="stat"><b>${num(cnt)}</b><span>عدد الأعمال</span></div><div class="stat"><b>${rows.filter(r=>r.total>0).length}</b><span>موظفين اشتغلوا</span></div><div class="stat"><b style="font-size:20px;padding-block:5px">${top?esc(empName(top.emp)):'—'}</b><span>الأعلى نقاطاً</span></div>`;
-  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  const gmap=gradeMap();
   if(!rows.length){$('repTable').innerHTML='<tr><td class="empty">ماكو بيانات</td></tr>';return}
   const head=`<thead><tr><th>#</th><th>الموظف</th>${used.map(u=>`<th class="n">${esc(u)}</th>`).join('')}<th class="n">عدد الأعمال</th><th class="n">المجموع</th><th>التقييم</th></tr></thead>`;
   const body=rows.map((r,i)=>{
@@ -377,7 +381,7 @@ function renderReport(){
 }
 function renderEmps(){
   const es=activeEmps();
-  $('empList').innerHTML=es.length?es.map(e=>`<div class="inline" style="margin-bottom:8px"><input value="${esc(e.name)}" data-emp-name="${esc(e.id)}" aria-label="اسم الموظف" ${readOnly?'disabled':''}>${readOnly?'':`<button class="icon" data-del-emp="${esc(e.id)}">حذف</button>`}</div>`).join(''):'<p class="empty">ماكو موظفين. أضف أول موظف.</p>';
+  $('empList').innerHTML=es.length?es.map(e=>`<div class="inline" style="margin-bottom:8px"><input value="${esc(e.name)}" data-emp-name="${esc(e.id)}" aria-label="اسم الموظف" ${readOnly?'disabled':''}><label class="chk"><input type="checkbox" data-emp-contract="${esc(e.id)}" ${e.contract?'checked':''} ${readOnly?'disabled':''}>عقد</label>${readOnly?'':`<button class="icon" data-del-emp="${esc(e.id)}">حذف</button>`}</div>`).join(''):'<p class="empty">ماكو موظفين. أضف أول موظف.</p>';
 }
 function renderTasks(){
   const ts=activeTasks();
@@ -394,8 +398,10 @@ function autoGrade(total,max){
   for(let i=0;i<4;i++) if(v>=Number(L[i])&&!(c.mode==='pct'&&max<=0)) return GRADES[i];
   return 'د';
 }
+const isContract=id=>!!S.emps.find(e=>e.id===id)?.contract;
+function gradeMap(){const m=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));for(const e of S.emps)if(e.contract)m[e.id]='عقد';return m}
 function gradeRows(){
-  const rows=totals();const max=Math.max(0,...rows.map(r=>r.total));const ov=monthGrades();
+  const rows=totals().filter(r=>!isContract(r.emp));const max=Math.max(0,...rows.map(r=>r.total));const ov=monthGrades();
   return rows.map(r=>{const a=autoGrade(r.total,max);const o=GRADES.includes(ov[r.emp])?ov[r.emp]:'';return{...r,auto:a,manual:o,grade:o||a}});
 }
 const gBadge=g=>`<span class="grade ${GCLS[g]||''}">${esc(g)}</span>`;
@@ -403,6 +409,7 @@ function renderDiv(){
   const c=cfg();
   $('divTitle').textContent=`تقرير ${c.division||'الشعبة'}، ${mName()}`;
   const rows=gradeRows();
+  const nc=activeEmps().filter(e=>e.contract).length;$('divNote').textContent=nc?`موظفين العقد (${nc}) ما محسوبين بهذا التقرير. تغيّرهم من تبويب الموظفين.`:'';
   if(!rows.length){$('divTable').innerHTML='<tr><td class="empty">ماكو موظفين</td></tr>';}
   else $('divTable').innerHTML=`<thead><tr><th>#</th><th>اسم الموظف</th><th class="n">عدد النقاط</th><th>التقييم</th><th>تغيير التقييم</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(empName(r.emp))}</b></td><td class="n"><span class="pts">${num(r.total)}</span></td><td>${gBadge(r.grade)}</td><td><select class="gsel" data-grade="${esc(r.emp)}" aria-label="تقييم ${esc(empName(r.emp))}" ${readOnly?'disabled':''}><option value="">تلقائي (${esc(r.auto)})</option>${GRADES.map(g=>`<option value="${g}" ${r.manual===g?'selected':''}>${g}</option>`).join('')}</select></td></tr>`).join('')+'</tbody>';
   if(document.activeElement?.closest?.('#cfgForm'))return;
@@ -447,7 +454,7 @@ $('logForm').addEventListener('submit',async ev=>{
 });
 $('empForm').addEventListener('submit',async ev=>{
   ev.preventDefault();const n=$('eName').value.trim();if(!n)return;
-  if(await safe(()=>db.collection('employees').doc(rid()).set({name:n,created:Date.now()}),'انضاف الموظف'))$('eName').value='';
+  if(await safe(()=>db.collection('employees').doc(rid()).set({name:n,contract:$('eContract').checked,created:Date.now()}),'انضاف الموظف')){$('eName').value='';$('eContract').checked=false}
 });
 $('taskForm').addEventListener('submit',async ev=>{
   ev.preventDefault();const n=$('tName').value.trim();if(!n)return;
@@ -467,6 +474,7 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('change',async ev=>{
   const el=ev.target;
+  if(el.dataset.empContract){const e=S.emps.find(x=>x.id===el.dataset.empContract);if(e)await safe(()=>db.collection('employees').doc(e.id).update({contract:el.checked}),el.checked?'صار موظف عقد، وما يدخل بتقرير الشعبة':'رجع يدخل بتقرير الشعبة')}
   if(el.dataset.empName){const v=el.value.trim();const e=S.emps.find(x=>x.id===el.dataset.empName);if(v&&e&&v!==e.name)await safe(()=>db.collection('employees').doc(e.id).update({name:v}),'انحفظ الاسم')}
   if(el.dataset.taskName){const v=el.value.trim();const t=S.tasks.find(x=>x.id===el.dataset.taskName);if(v&&t&&v!==t.name)await safe(()=>db.collection('tasks').doc(t.id).update({name:v}),'انحفظ اسم العمل')}
   if(el.dataset.taskPts){const v=Number(el.value);const t=S.tasks.find(x=>x.id===el.dataset.taskPts);if(el.value!==''&&v>=0&&t&&v!==Number(t.points))await safe(()=>db.collection('tasks').doc(t.id).update({points:v}),'انحفظت النقاط')}
@@ -506,13 +514,13 @@ function csv(){
   const {rows,used}=reportData();
   const q=s=>`"${String(s).replace(/"/g,'""')}"`;
   const lines=[[`تقرير ${mName()}`],[],['#','الموظف',...used.map(u=>u+' (عدد)'),...used.map(u=>u+' (نقاط)'),'عدد الأعمال','المجموع','التقييم']];
-  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  const gmap=gradeMap();
   rows.forEach((r,i)=>lines.push([i+1,empName(r.emp),...used.map(u=>r.tasks[u]?.qty||0),...used.map(u=>r.tasks[u]?.pts||0),r.count,r.total,gmap[r.emp]]));
   return '﻿'+lines.map(l=>l.map(q).join(',')).join('\r\n');
 }
 function printable(){
   const {rows,used}=reportData();
-  const gmap=Object.fromEntries(gradeRows().map(r=>[r.emp,r.grade]));
+  const gmap=gradeMap();
   const tr=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(empName(r.emp))}</td>${used.map(u=>`<td>${r.tasks[u]?`${num(r.tasks[u].qty)} (${num(r.tasks[u].pts)})`:''}</td>`).join('')}<td>${num(r.count)}</td><td><b>${num(r.total)}</b></td><td><b>${esc(gmap[r.emp])}</b></td></tr>`).join('');
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${esc(mName())}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:30px;color:#111}h1{font-size:22px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px 8px;text-align:center}th{background:#eee}td:nth-child(2){text-align:right}.s{margin-top:40px;display:flex;justify-content:space-between}</style></head><body onload="window.print()"><h1>تقرير نقاط الموظفين، ${esc(mName())}</h1><p>الرقم داخل القوس هو النقاط، والرقم الأول هو عدد مرات العمل.</p><table><thead><tr><th>#</th><th>الموظف</th>${used.map(u=>`<th>${esc(u)}</th>`).join('')}<th>عدد الأعمال</th><th>المجموع</th><th>التقييم</th></tr></thead><tbody>${tr}</tbody></table><div class="s"><span>توقيع المسؤول: ................</span><span>التاريخ: ................</span></div></body></html>`;
 }
